@@ -84,14 +84,37 @@ class MongoConnectionTest extends MongoMock {
 
     @Test
     void testAppNameWithValidClientInfo() throws Exception {
-        String clientInfo = "test-client+1.0.0";
-        when(mockConnectionProperties.getClientInfo()).thenReturn(clientInfo);
+        when(mockConnectionProperties.getClientInfo()).thenReturn("test-client+1.0.0");
 
         mongoConnection = new MongoConnection(null, mockConnectionProperties);
 
-        String expectedAppName =
-                MongoDriver.NAME + "+" + MongoDriver.getVersion() + "|" + clientInfo;
+        String expectedAppName = MongoDriver.NAME + "+" + MongoDriver.getVersion();
         assertEquals(expectedAppName, getApplicationName(mongoConnection));
+    }
+
+    @Test
+    void testAppNameHasNoPipe() throws Exception {
+        String[] clientInfos = {
+            null,
+            "",
+            "test-client+1.0.0",
+            "tableau-connector+2024.1",
+            "invalid-client-info",
+            "pipe|client+1.0"
+        };
+        for (String clientInfo : clientInfos) {
+            when(mockConnectionProperties.getClientInfo()).thenReturn(clientInfo);
+
+            try (MongoConnection connection = new MongoConnection(null, mockConnectionProperties)) {
+                String appName = getApplicationName(connection);
+                assertFalse(
+                        appName.contains("|"),
+                        "appName must not contain '|' for clientInfo "
+                                + clientInfo
+                                + ": "
+                                + appName);
+            }
+        }
     }
 
     @Test

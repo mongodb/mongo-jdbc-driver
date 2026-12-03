@@ -169,25 +169,14 @@ public class MongoConnection implements Connection {
         this.extJsonMode = connectionProperties.getExtJsonMode();
         this.uuidRepresentation =
                 connectionProperties.getConnectionString().getUuidRepresentation();
-        this.appName = buildAppName(connectionProperties);
+        this.appName = buildAppName();
         this.mongosqlTranslate = new MongoSQLTranslate(this.logger);
 
         this.isClosed = false;
     }
 
-    private String buildAppName(MongoConnectionProperties connectionProperties) {
-        StringBuilder appNameBuilder =
-                new StringBuilder(MongoDriver.NAME).append("+").append(MongoDriver.getVersion());
-
-        String clientInfo = connectionProperties.getClientInfo();
-        if (clientInfo != null) {
-            String[] clientInfoSplit = clientInfo.split("\\+");
-            if (clientInfoSplit.length == 2) {
-                appNameBuilder.append('|').append(clientInfo);
-            }
-        }
-
-        return appNameBuilder.toString();
+    private String buildAppName() {
+        return MongoDriver.NAME + "+" + MongoDriver.getVersion();
     }
 
     private MongoClientSettings createMongoClientSettings(
@@ -746,8 +735,6 @@ public class MongoConnection implements Connection {
                                         + ", is not compatible with mongosqltranslate library version, "
                                         + mongosqlTranslateVersion);
                     }
-                    appName = appName + "|libmongosqltranslate+" + mongosqlTranslateVersion;
-
                     // Enterprise connections need an entitlement marker on Atlas, so we enforce that we have one if needed
                     try {
                         validateEntitlement(mongoClient);
