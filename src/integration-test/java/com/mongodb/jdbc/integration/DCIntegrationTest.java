@@ -352,13 +352,13 @@ public class DCIntegrationTest {
                         + ")");
     }
 
-    /** Counts the server connections whose appName contains tag, from the clientInfo property. */
+    /** Counts the server connections whose appName contains tag, from the appName property. */
     private long serverConnections(String portEnvVar, String tag) {
         try (MongoClient observer =
                 MongoClients.create("mongodb://localhost:" + System.getenv(portEnvVar))) {
             // $currentOp lists every connection to the server, idle ones included since that's
             // what an open client's pool holds. $match keeps the ones the test's client opened, as
-            // the driver adds clientInfo to the appName. $count gives one {n: <count>} document,
+            // the test sets the appName. $count gives one {n: <count>} document,
             // or none when nothing matched.
             List<Document> pipeline =
                     Arrays.asList(
@@ -387,7 +387,7 @@ public class DCIntegrationTest {
     @Timeout(20)
     public void testClosingConnectionClosesClient() throws Exception {
         Pair<String, Properties> info = createLocalMongodConnInfo("LOCAL_MDB_PORT_ENT");
-        info.right().setProperty("clientInfo", "closeclient+1.0");
+        info.right().setProperty("appName", "closeclient");
 
         Connection conn = DriverManager.getConnection(info.left(), info.right());
         long open = serverConnections("LOCAL_MDB_PORT_ENT", "closeclient");
@@ -401,7 +401,7 @@ public class DCIntegrationTest {
     @Timeout(20)
     public void testFailedConnectClosesClient() throws Exception {
         Pair<String, Properties> info = createLocalMongodConnInfo("LOCAL_MDB_PORT_COM");
-        info.right().setProperty("clientInfo", "failedconnect+1.0");
+        info.right().setProperty("appName", "failedconnect");
 
         assertThrows(
                 SQLException.class, () -> DriverManager.getConnection(info.left(), info.right()));
