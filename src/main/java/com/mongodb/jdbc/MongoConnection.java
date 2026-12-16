@@ -136,6 +136,9 @@ public class MongoConnection implements Connection {
         this.mongoClientSettings = createMongoClientSettings(connectionProperties);
 
         if (mongoClient == null) {
+            // Driver information must never contain '|': it is the client metadata delimiter, and
+            // drivers implementing DRIVERS-3251 reject it. Connector info (e.g. Tableau) belongs in
+            // the application name instead, see buildAppName.
             this.mongoClient =
                     MongoClients.create(
                             this.mongoClientSettings,
@@ -175,6 +178,9 @@ public class MongoConnection implements Connection {
         this.isClosed = false;
     }
 
+    // Builds "<driver>+<version>[|<clientInfo>]". Connector usage (e.g. "tableau-connector+1.4.3")
+    // is attributed from the application name, so clientInfo is kept here. Unlike driver
+    // information, the application name may contain '|'.
     private String buildAppName(MongoConnectionProperties connectionProperties) {
         StringBuilder appNameBuilder =
                 new StringBuilder(MongoDriver.NAME).append("+").append(MongoDriver.getVersion());
