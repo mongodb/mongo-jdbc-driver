@@ -137,8 +137,9 @@ public class MongoConnection implements Connection {
 
         if (mongoClient == null) {
             // Driver information must never contain '|': it is the client metadata delimiter, and
-            // drivers implementing DRIVERS-3251 reject it. Connector info (e.g. Tableau) belongs in
-            // the application name instead, see buildAppName.
+            // drivers implementing DRIVERS-3251 either reject or silently drop such fields, so the
+            // value would not be reported. Connector info (e.g. Tableau) belongs in the application
+            // name instead, see buildAppName.
             this.mongoClient =
                     MongoClients.create(
                             this.mongoClientSettings,

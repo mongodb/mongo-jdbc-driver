@@ -108,8 +108,9 @@ class MongoConnectionTest extends MongoMock {
 
     @Test
     void testConnectorInfoInAppNameButNotInDriverInformation() throws Exception {
-        // '|' is the client metadata delimiter and drivers implementing DRIVERS-3251 reject it in
-        // driver information. Connector info must only be reported through the application name.
+        // '|' is the client metadata delimiter, and drivers implementing DRIVERS-3251 either reject
+        // or silently drop driver information fields containing it, so the value would not be
+        // reported. Connector info must only be reported through the application name.
         String clientInfo = "tableau-connector+1.4.3";
         when(mockConnectionProperties.getClientInfo()).thenReturn(clientInfo);
 
