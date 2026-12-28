@@ -22,6 +22,7 @@ import static org.mockito.Mockito.*;
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.MongoCredential;
+import com.mongodb.MongoDriverInformation;
 import com.mongodb.client.internal.MongoClientImpl;
 import com.mongodb.jdbc.oidc.JdbcOidcCallback;
 import java.lang.reflect.Field;
@@ -103,6 +104,33 @@ class MongoConnectionTest extends MongoMock {
 
         String expectedAppName = MongoDriver.NAME + "+" + MongoDriver.getVersion();
         assertEquals(expectedAppName, getApplicationName(mongoConnection));
+    }
+
+    @Test
+    void testConnectorInfoInAppNameButNotInDriverInformation() throws Exception {
+        // '|' is the client metadata delimiter, and drivers implementing DRIVERS-3251 either reject
+        // or silently drop driver information fields containing it, so the value would not be
+        // reported. Connector info must only be reported through the application name.
+        String clientInfo = "tableau-connector+1.4.3";
+        when(mockConnectionProperties.getClientInfo()).thenReturn(clientInfo);
+
+        mongoConnection = new MongoConnection(null, mockConnectionProperties);
+
+        assertTrue(getApplicationName(mongoConnection).endsWith("|" + clientInfo));
+
+        MongoDriverInformation driverInfo =
+                ((MongoClientImpl) mongoConnection.getMongoClient()).getMongoDriverInformation();
+        assertTrue(driverInfo.getDriverNames().contains(MongoDriver.NAME));
+        for (String field : driverInfo.getDriverNames()) {
+            assertFalse(field.contains("|"), "driver name contains '|': " + field);
+            assertFalse(field.contains("tableau"), "driver name contains connector: " + field);
+        }
+        for (String field : driverInfo.getDriverVersions()) {
+            assertFalse(field.contains("|"), "driver version contains '|': " + field);
+        }
+        for (String field : driverInfo.getDriverPlatforms()) {
+            assertFalse(field.contains("|"), "driver platform contains '|': " + field);
+        }
     }
 
     // to replace lambda as input in the testExceptionAfterConnectionClosed
